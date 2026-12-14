@@ -23,9 +23,12 @@ spec:
           envFrom:
             - secretRef:
                 name: postgres-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/data2
           volumeMounts:
             - name: postgres-storage
-              mountPath: /var/lib/postgresql/data/data2
+              mountPath: /var/lib/postgresql/data
           readinessProbe:
             exec:
               command:
