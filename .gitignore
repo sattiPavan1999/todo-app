@@ -1,18 +1,32 @@
-# Dependencies and build output
+# Dependencies
 node_modules/
-dist/
-build/
 
-# Secrets - NEVER commit real environment files
+# Environment variables
 .env
 .env.*
 !.env.example
 
-# Logs, OS and editor files
+# Build output
+dist/
+build/
+coverage/
+
+# Logs
+logs/
 *.log
 npm-debug.log*
+
+# OS files
 .DS_Store
 Thumbs.db
+
+# IDE
 .vscode/
 .idea/
-*.tsbuildinfo
+
+# Temporary files
+tmp/
+temp/
+
+# Test output
+.nyc_output/
