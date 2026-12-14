@@ -1,4 +1,25 @@
-# Environment variables
+
+# .NET build output
+**/bin/
+**/obj/
+
+# .NET user-specific files
+*.user
+*.suo
+
+# Environment files and secrets
 .env
 .env.*
 !.env.example
+!.env.production
+
+# Node.js
+node_modules/
+dist/
+
+# IDE files
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
