@@ -1,4 +1,3 @@
-
 # Stage 1: Build React application
 FROM node:22-alpine AS build
 
@@ -6,18 +5,30 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci
 
 COPY . .
 
 RUN npm run build
 
+
 # Stage 2: Serve using Nginx
 FROM nginx:alpine AS runtime
 
+# Install envsubst
+RUN apk add --no-cache gettext
+
+# Copy React build output
 COPY --from=build /app/dist /usr/share/nginx/html
 
+# Copy Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copy runtime configuration template
+COPY docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
+
+# Make script executable
+RUN chmod +x /docker-entrypoint.d/40-runtime-config.sh
 
 EXPOSE 80
 

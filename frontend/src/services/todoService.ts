@@ -1,7 +1,7 @@
 
 import type { Todo } from "../types/todo";
 
-const API_URL = `${import.meta.env.VITE_API_URL}/todos`;
+const API_URL = `${window.RUNTIME_CONFIG.API_URL}/todos`;
 
 export const getTodos = async (): Promise<Todo[]> => {
   const response = await fetch(API_URL);
