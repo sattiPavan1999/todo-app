@@ -10,7 +10,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migration
-          image: pavanreddy1999/todo-backend:v1
+          image: pavanreddy1999/todo-backend:v2
           command:
             - dotnet
             - Todo.Api.dll
