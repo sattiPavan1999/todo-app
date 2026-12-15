@@ -10,6 +10,16 @@ spec:
   rules:
     - http:
         paths:
+          # Backend API
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 80
+
+          # Frontend
           - path: /
             pathType: Prefix
             backend:
