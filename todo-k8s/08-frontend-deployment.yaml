@@ -17,7 +17,10 @@ spec:
     spec:
       containers:
         - name: todo-frontend
-          image: pavanreddy1999/todo-frontend:v2
+          image: pavanreddy1999/todo-frontend:v3
           imagePullPolicy: Always
           ports:
             - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: frontend-config
