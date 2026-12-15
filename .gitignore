@@ -1,0 +1,24 @@
+# .NET build and test output
+**/bin/
+**/obj/
+**/TestResults/
+*.user
+*.suo
+
+# Node.js / frontend
+node_modules/
+dist/
+coverage/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.production
+
+# IDE files
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
