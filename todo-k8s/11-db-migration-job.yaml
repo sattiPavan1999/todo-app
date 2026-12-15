@@ -3,6 +3,8 @@ kind: Job
 metadata:
   name: todo-db-migration
   namespace: todo-app
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   backoffLimit: 3
   template:
