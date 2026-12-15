@@ -10,4 +10,4 @@ kubectl create secret generic postgres-secret \
  --from-literal=POSTGRES_USER=postgres \
  --from-literal=POSTGRES_PASSWORD='postgres'
 
-3. install argocd
+3. install argocd and then deploy the yml files from todo-k8s folder
