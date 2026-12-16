@@ -11,6 +11,20 @@ pipeline {
                 git branch: 'main', url: 'https://github.com/sattiPavan1999/todo-app.git'
             }
         }
+        stage('Checkout') {
+            steps {
+                checkout scm
+
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Docker Image Tag: ${env.IMAGE_TAG}"
+                }
+            }
+        }
         stage('Parallel Tests') {
             parallel {
                 stage('run FE tests') {
