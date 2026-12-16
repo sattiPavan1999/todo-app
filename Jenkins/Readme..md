@@ -13,3 +13,10 @@ In github:
 Go to setting -> webhooks -> give payload : http://<jenkins-IP>:8080/github-webhook/ -> application type: application/json
 And select "GitHub hook trigger for GITScm polling" in jenkins project
 so that ci/cd will be triggered when push happend to github repo
+
+3. install this in ec2 because it is req package to update image tags in gitops repo
+
+sudo wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 \
+ -O /usr/local/bin/yq
+
+sudo chmod +x /usr/local/bin/yq
