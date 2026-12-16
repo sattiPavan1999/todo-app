@@ -124,7 +124,6 @@ pipeline {
                         yq '.spec.template.spec.containers[].image' \
                             todo-k8s/06-backend-deployment.yaml
 
-                        // This line is intentionally handled by the shell below.
                     '''
 
                     // Commit and push changes to GitHub
