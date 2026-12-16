@@ -118,8 +118,6 @@ public class TodosController : ControllerBase
         return NoContent();
     }
 
-
-
     // DELETE: api/todos/{id}
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteTodo(Guid id)
