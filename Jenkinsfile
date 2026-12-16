@@ -1,5 +1,8 @@
 pipeline {
     agent any
+    environment {
+        DOCKER_USER = "pavanreddy1999"
+    }
     stages {
         stage('cleanws') {
             steps {
