@@ -13,7 +13,6 @@ export const getTodos = async (): Promise<Todo[]> => {
   return response.json();
 };
 
-
 export const createTodo = async (
     title: string,
     description: string
