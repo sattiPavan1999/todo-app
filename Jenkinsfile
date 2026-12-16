@@ -52,12 +52,12 @@ pipeline {
             parallel {
                 stage('build frontend image') {
                     steps {
-                        sh 'docker build -t pavanreddy1999/todo-frontend:v4 ./frontend'
+                        sh 'docker build -t $DOCKER_USER/todo-frontend:$IMAGE_TAG ./frontend'
                     }
                 }
                 stage('build backend image') {
                     steps {
-                        sh 'docker build -t pavanreddy1999/todo-backend:v4 ./Todo.Api'
+                        sh 'docker build -t $DOCKER_USER/todo-backend:$IMAGE_TAG ./Todo.Api'
                     }
                 }
             }
@@ -68,7 +68,7 @@ pipeline {
                     steps {
                         withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
                             sh '''
-                                docker push pavanreddy1999/todo-frontend:v4
+                                docker push $DOCKER_USER/todo-frontend:$IMAGE_TAG
                             '''
                         }
                     }
@@ -77,13 +77,83 @@ pipeline {
                     steps {
                         withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
                             sh '''
-                                docker push pavanreddy1999/todo-backend:v4
+                                docker push $DOCKER_USER/todo-backend:$IMAGE_TAG
                             '''
                         }
                     }
                 }
             }
         }
+
+        stage('Update GitOps Repository') {
+            steps {
+                dir('todo-gitops') {
+
+                    // Clone the separate GitOps repository
+                    git branch: 'main',
+                        url: 'https://github.com/sattiPavan1999/todo-app-gitops.git'
+
+                    script {
+                        env.FRONTEND_IMAGE =
+                            "${DOCKER_USER}/todo-frontend:${IMAGE_TAG}"
+
+                        env.BACKEND_IMAGE =
+                            "${DOCKER_USER}/todo-backend:${IMAGE_TAG}"
+                    }
+
+                    // Update Kubernetes deployment YAML files
+                    sh '''
+                        set -e
+
+                        echo "Updating frontend image..."
+                        yq -i '
+                            (.spec.template.spec.containers[] |
+                            select(.name == "frontend").image) = strenv(FRONTEND_IMAGE)
+                        ' todo-k8s/08-frontend-deployment.yaml
+
+                        echo "Updating backend image..."
+                        yq -i '
+                            (.spec.template.spec.containers[] |
+                            select(.name == "backend").image) = strenv(BACKEND_IMAGE)
+                        ' todo-k8s/06-backend-deployment.yaml
+
+                        echo "Updated image references:"
+                        yq '.spec.template.spec.containers[].image' \
+                            todo-k8s/08-frontend-deployment.yaml
+
+                        yq '.spec.template.spec.containers[].image' \
+                            todo-k8s/06-backend-deployment.yaml
+
+                        // This line is intentionally handled by the shell below.
+                    '''
+
+                    // Commit and push changes to GitHub
+                    sh '''
+                        git config user.name "pavan jenkins"
+
+                        git add todo-k8s/
+
+                        if git diff --cached --quiet; then
+                            echo "No GitOps changes to commit."
+                        else
+                            git commit -m "Update application images to ${IMAGE_TAG}"
+                        fi
+                    '''
+
+                    withCredentials([
+                        gitUsernamePassword(
+                            credentialsId: 'gitops-github-creds',
+                            gitToolName: 'Default'
+                        )
+                    ]) {
+                        sh '''
+                            git push origin main
+                        '''
+                    }
+                }
+            }
+        }
+
     }
 }
 
