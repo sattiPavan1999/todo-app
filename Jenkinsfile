@@ -101,6 +101,12 @@ pipeline {
                             "${DOCKER_USER}/todo-backend:${IMAGE_TAG}"
                     }
 
+                    sh '''
+                        echo "IMAGE_TAG = $IMAGE_TAG"
+                        echo "FRONTEND_IMAGE = $FRONTEND_IMAGE"
+                        echo "BACKEND_IMAGE = $BACKEND_IMAGE"
+                    '''
+
                     // Update Kubernetes deployment YAML files
                     sh '''
                         set -e
