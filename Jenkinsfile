@@ -114,13 +114,13 @@ pipeline {
                         echo "Updating frontend image..."
                         yq -i '
                             (.spec.template.spec.containers[] |
-                            select(.name == "frontend").image) = strenv(FRONTEND_IMAGE)
+                            select(.name == "todo-frontend").image) = strenv(FRONTEND_IMAGE)
                         ' todo-k8s/08-frontend-deployment.yaml
 
                         echo "Updating backend image..."
                         yq -i '
                             (.spec.template.spec.containers[] |
-                            select(.name == "backend").image) = strenv(BACKEND_IMAGE)
+                            select(.name == "todo-backend").image) = strenv(BACKEND_IMAGE)
                         ' todo-k8s/06-backend-deployment.yaml
 
                         echo "Updated image references:"
