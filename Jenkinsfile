@@ -128,55 +128,87 @@ pipeline {
                     changeset "Todo.Api.Tests/**"
                 }
             }
+
             steps {
                 dir('todo-gitops') {
 
-                    // Clone the separate GitOps repository
+                    // Clone GitOps repository
                     git branch: 'main',
                         url: 'https://github.com/sattiPavan1999/todo-app-gitops.git'
 
                     script {
-                        env.FRONTEND_IMAGE =
-                            "${DOCKER_USER}/todo-frontend:${IMAGE_TAG}"
 
-                        env.BACKEND_IMAGE =
-                            "${DOCKER_USER}/todo-backend:${IMAGE_TAG}"
+                        // Detect changed components
+                        def frontendChanged = currentBuild.changeSets.any { changeSet ->
+                            changeSet.items.any { item ->
+                                item.affectedFiles.any {
+                                    it.path.startsWith('frontend/')
+                                }
+                            }
+                        }
+
+                        def backendChanged = currentBuild.changeSets.any { changeSet ->
+                            changeSet.items.any { item ->
+                                item.affectedFiles.any {
+                                    it.path.startsWith('Todo.Api/') ||
+                                    it.path.startsWith('Todo.Api.Tests/')
+                                }
+                            }
+                        }
+
+                        echo "Frontend changed: ${frontendChanged}"
+                        echo "Backend changed: ${backendChanged}"
+
+                        // Update only the changed frontend image
+                        if (frontendChanged) {
+
+                            env.FRONTEND_IMAGE =
+                                "${DOCKER_USER}/todo-frontend:${IMAGE_TAG}"
+
+                            sh '''
+                                echo "Updating frontend image to $FRONTEND_IMAGE"
+
+                                yq -i '
+                                    (.spec.template.spec.containers[] |
+                                    select(.name == "todo-frontend").image) = strenv(FRONTEND_IMAGE)
+                                ' todo-k8s/08-frontend-deployment.yaml
+                            '''
+                        }
+
+                        // Update only the changed backend image
+                        if (backendChanged) {
+
+                            env.BACKEND_IMAGE =
+                                "${DOCKER_USER}/todo-backend:${IMAGE_TAG}"
+
+                            sh '''
+                                echo "Updating backend image to $BACKEND_IMAGE"
+
+                                yq -i '
+                                    (.spec.template.spec.containers[] |
+                                    select(.name == "todo-backend").image) = strenv(BACKEND_IMAGE)
+                                ' todo-k8s/06-backend-deployment.yaml
+                            '''
+                        }
                     }
 
+                    // Verify updated image references
                     sh '''
-                        echo "IMAGE_TAG = $IMAGE_TAG"
-                        echo "FRONTEND_IMAGE = $FRONTEND_IMAGE"
-                        echo "BACKEND_IMAGE = $BACKEND_IMAGE"
-                    '''
-
-                    // Update Kubernetes deployment YAML files
-                    sh '''
-                        set -e
-
-                        echo "Updating frontend image..."
-                        yq -i '
-                            (.spec.template.spec.containers[] |
-                            select(.name == "todo-frontend").image) = strenv(FRONTEND_IMAGE)
-                        ' todo-k8s/08-frontend-deployment.yaml
-
-                        echo "Updating backend image..."
-                        yq -i '
-                            (.spec.template.spec.containers[] |
-                            select(.name == "todo-backend").image) = strenv(BACKEND_IMAGE)
-                        ' todo-k8s/06-backend-deployment.yaml
-
-                        echo "Updated image references:"
-                        yq '.spec.template.spec.containers[].image' \
+                        echo "Current frontend image:"
+                        yq '.spec.template.spec.containers[] |
+                            select(.name == "todo-frontend").image' \
                             todo-k8s/08-frontend-deployment.yaml
 
-                        yq '.spec.template.spec.containers[].image' \
+                        echo "Current backend image:"
+                        yq '.spec.template.spec.containers[] |
+                            select(.name == "todo-backend").image' \
                             todo-k8s/06-backend-deployment.yaml
-
                     '''
 
-                    // Commit and push changes to GitHub
+                    // Commit and push GitOps changes
                     sh '''
                         git config user.name "pavan jenkins"
+                        git config user.email "jenkins@users.noreply.github.com"
 
                         git add todo-k8s/
 
