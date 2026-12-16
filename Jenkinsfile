@@ -11,10 +11,8 @@ pipeline {
                 git branch: 'main', url: 'https://github.com/sattiPavan1999/todo-app.git'
             }
         }
-        stage('Checkout') {
+        stage('get image tag') {
             steps {
-                checkout scm
-
                 script {
                     env.IMAGE_TAG = sh(
                         script: 'git rev-parse --short=7 HEAD',
