@@ -15,6 +15,13 @@ pipeline {
             }
         }
         stage('get image tag') {
+            when {
+                anyOf {
+                    changeset "frontend/**"
+                    changeset "Todo.Api/**"
+                    changeset "Todo.Api.Tests/**"
+                }
+            }
             steps {
                 script {
                     env.IMAGE_TAG = sh(
@@ -26,9 +33,13 @@ pipeline {
                 }
             }
         }
+
         stage('Parallel Tests') {
             parallel {
                 stage('run FE tests') {
+                    when {
+                        changeset "frontend/**"
+                    }
                     steps {
                         sh '''
                             cd frontend
@@ -37,8 +48,13 @@ pipeline {
                         '''
                     }
                 }
-
                 stage('run BE tests') {
+                    when {
+                        anyOf {
+                            changeset "Todo.Api/**"
+                            changeset "Todo.Api.Tests/**"
+                        }
+                    }
                     steps {
                         sh '''
                             cd Todo.Api.Tests
@@ -48,14 +64,24 @@ pipeline {
                 }
             }
         }
+        
         stage('Parallel images build') {
             parallel {
                 stage('build frontend image') {
+                    when {
+                        changeset "frontend/**"
+                    }
                     steps {
                         sh 'docker build -t $DOCKER_USER/todo-frontend:$IMAGE_TAG ./frontend'
                     }
                 }
                 stage('build backend image') {
+                    when {
+                        anyOf {
+                            changeset "Todo.Api/**"
+                            changeset "Todo.Api.Tests/**"
+                        }
+                    }
                     steps {
                         sh 'docker build -t $DOCKER_USER/todo-backend:$IMAGE_TAG ./Todo.Api'
                     }
@@ -65,6 +91,9 @@ pipeline {
         stage('Parallel images push') {
             parallel {
                 stage('Tag and Push FE Image') {
+                    when {
+                        changeset "frontend/**"
+                    }
                     steps {
                         withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
                             sh '''
@@ -74,6 +103,12 @@ pipeline {
                     }
                 }
                 stage('Tag and Push BE Image') {
+                    when {
+                        anyOf {
+                            changeset "Todo.Api/**"
+                            changeset "Todo.Api.Tests/**"
+                        }
+                    }
                     steps {
                         withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
                             sh '''
@@ -86,6 +121,13 @@ pipeline {
         }
 
         stage('Update GitOps Repository') {
+            when {
+                anyOf {
+                    changeset "frontend/**"
+                    changeset "Todo.Api/**"
+                    changeset "Todo.Api.Tests/**"
+                }
+            }
             steps {
                 dir('todo-gitops') {
 
