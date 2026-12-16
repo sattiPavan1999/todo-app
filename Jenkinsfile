@@ -11,72 +11,64 @@ pipeline {
                 git branch: 'main', url: 'https://github.com/sattiPavan1999/todo-app.git'
             }
         }
-        
-        stages {
-            stage('Parallel Tests') {
-                parallel {
-                    stage('run FE tests') {
-                        steps {
-                            sh '''
-                                cd frontend
-                                npm ci
-                                npm test
-                            '''
-                        }
+        stage('Parallel Tests') {
+            parallel {
+                stage('run FE tests') {
+                    steps {
+                        sh '''
+                            cd frontend
+                            npm ci
+                            npm test
+                        '''
                     }
+                }
 
-                    stage('run BE tests') {
-                        steps {
+                stage('run BE tests') {
+                    steps {
+                        sh '''
+                            cd Todo.Api.Tests
+                            dotnet test
+                        '''
+                    }
+                }
+            }
+        }
+        stage('Parallel images build') {
+            parallel {
+                stage('build frontend image') {
+                    steps {
+                        sh 'docker build -t pavanreddy1999/todo-frontend:v4 ./frontend'
+                    }
+                }
+                stage('build backend image') {
+                    steps {
+                        sh 'docker build -t pavanreddy1999/todo-backend:v4 ./Todo.Api'
+                    }
+                }
+            }
+        }
+        stage('Parallel images push') {
+            parallel {
+                stage('Tag and Push FE Image') {
+                    steps {
+                        withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
                             sh '''
-                                cd Todo.Api.Tests
-                                dotnet test
+                                docker push pavanreddy1999/todo-frontend:v4
+                            '''
+                        }
+                    }
+                }
+                stage('Tag and Push BE Image') {
+                    steps {
+                        withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
+                            sh '''
+                                docker push pavanreddy1999/todo-backend:v4
                             '''
                         }
                     }
                 }
             }
         }
-        stages {
-            stage('Parallel images build') {
-                parallel {
-                    stage('build frontend image') {
-                        steps {
-                            sh 'docker build -t pavanreddy1999/todo-frontend:v4 ./frontend'
-                        }
-                    }
-                    stage('build backend image') {
-                        steps {
-                            sh 'docker build -t pavanreddy1999/todo-backend:v4 ./Todo.Api'
-                        }
-                    }
-                }
-            }
-        }
-        stages {
-            stage('Parallel images push') {
-                parallel {
-                    stage('Tag and Push FE Image') {
-                        steps {
-                            withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
-                                sh '''
-                                    docker push pavanreddy1999/todo-frontend:v4
-                                '''
-                            }
-                        }
-                    }
-                    stage('Tag and Push BE Image') {
-                        steps {
-                            withDockerRegistry(credentialsId: 'dockerhub-id', url: 'https://index.docker.io/v1/') {
-                                sh '''
-                                    docker push pavanreddy1999/todo-backend:v4
-                                '''
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
     }
 }
 
