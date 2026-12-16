@@ -1,7 +1,12 @@
 we need to install dotnet 10 and node 22 and npm in our ec2 instance because while running ci/cd -> in tests stage -> both FE and BE needs to run the tests
 commands:
 
-1. dnf install -y nodejs-22.24.0-1nodesource --allowerasing
+1. curl -fsSL https://rpm.nodesource.com/setup_22.x -o nodesource_setup.sh
+   bash nodesource_setup.sh
+   dnf clean all
+   dnf makecache
+   dnf install -y nodejs --allowerasing
+
 2. sudo dnf install -y dotnet-sdk-10.0
 
 In github:
