@@ -7,6 +7,7 @@ using TodoEntity = Todo.Api.Entities.Todo;
 
 namespace Todo.Api.Controllers;
 
+/// <summary>Implements REQ-1, REQ-2, AC-1, AC-2.</summary>
 [ApiController]
 [Route("api/[controller]")]
 public class TodosController : ControllerBase
@@ -36,6 +37,22 @@ public class TodosController : ControllerBase
         });
 
         return Ok(response);
+    }
+
+    // GET: api/todos/count
+    /// <summary>Returns the total, completed and open todo counts.</summary>
+    [HttpGet("count")]
+    public async Task<ActionResult<TodoCountResponseDto>> GetTodoCount()
+    {
+        var completed = await _context.Todos.CountAsync(todo => todo.IsCompleted);
+        var open = await _context.Todos.CountAsync(todo => !todo.IsCompleted);
+
+        return Ok(new TodoCountResponseDto
+        {
+            Total = completed + open,
+            Completed = completed,
+            Open = open
+        });
     }
 
     // GET: api/todos/{id}

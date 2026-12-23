@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Todo.Api.Controllers;
 using Todo.Api.Data;
 using Todo.Api.DTOs;
+using TodoEntity = Todo.Api.Entities.Todo;
 
 namespace Todo.Api.Tests;
 
@@ -239,6 +240,32 @@ public class TodosControllerTests : IDisposable
 
         Assert.IsType<NotFoundResult>(result);
         Assert.Equal(1, await _context.Todos.CountAsync());
+    }
+
+    [Fact]
+    public async Task GetTodoCount_WithCompletedAndOpenTodos_ReturnsCounts()
+    {
+        var secondOpen = new TodoEntity { Id = Guid.NewGuid(), Title = "Walk the dog", IsCompleted = false };
+        _context.Todos.AddRange(SampleTodos.Older(), SampleTodos.Newer(), secondOpen);
+        await _context.SaveChangesAsync();
+
+        var result = await _controller.GetTodoCount();
+
+        var counts = AssertOk<TodoCountResponseDto>(result);
+        Assert.Equal(3, counts.Total);
+        Assert.Equal(1, counts.Completed);
+        Assert.Equal(2, counts.Open);
+    }
+
+    [Fact]
+    public async Task GetTodoCount_WhenStoreIsEmpty_ReturnsZeroCounts()
+    {
+        var result = await _controller.GetTodoCount();
+
+        var counts = AssertOk<TodoCountResponseDto>(result);
+        Assert.Equal(0, counts.Total);
+        Assert.Equal(0, counts.Completed);
+        Assert.Equal(0, counts.Open);
     }
 
     private static T AssertOk<T>(ActionResult<T> result)
