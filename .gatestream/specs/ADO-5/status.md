@@ -1,6 +1,6 @@
 ---
 id: ADO-5
-stage: GATE_B
+stage: PR
 jira_status_at_pull: To Do
 pipeline_metadata: {}
 history:
@@ -31,7 +31,7 @@ history:
   trigger: REVIEW_READY
   produced_by: .claude/agents/code-reviewer-agent.md
   timestamp: '2026-12-23T07:42:19.823408+00:00'
-  tokens_used: null
+  tokens_used: 103421
   skill_versions: &id001
     review-checklist: d88d87706606
     acceptance-criteria-coverage-review: b8db66f2c458
@@ -40,6 +40,16 @@ history:
     plan-deviation-review: c6207dbbbe95
     goldfish-review: missing
   agent_version: c1d6fee54aa1
+  pr_urls: null
+  detail: null
+- from: GATE_B
+  to: PR
+  trigger: GATE_B_APPROVED
+  produced_by: sattip
+  timestamp: '2026-12-23T07:46:25.481058+00:00'
+  tokens_used: null
+  skill_versions: null
+  agent_version: null
   pr_urls: null
   detail: null
 reviewed_by: null
