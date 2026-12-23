@@ -1,6 +1,6 @@
 ---
 id: ADO-5
-stage: PR
+stage: DEV_DONE
 jira_status_at_pull: To Do
 pipeline_metadata: {}
 history:
@@ -32,7 +32,7 @@ history:
   produced_by: .claude/agents/code-reviewer-agent.md
   timestamp: '2026-12-23T07:42:19.823408+00:00'
   tokens_used: 103421
-  skill_versions: &id001
+  skill_versions:
     review-checklist: d88d87706606
     acceptance-criteria-coverage-review: b8db66f2c458
     ac-fidelity-review: 8347ba89d44c
@@ -52,6 +52,17 @@ history:
   agent_version: null
   pr_urls: null
   detail: null
+- from: PR
+  to: DEV_DONE
+  trigger: PR_RAISED
+  produced_by: .claude/agents/pr-agent.md
+  timestamp: '2026-12-23T07:46:59.539081+00:00'
+  tokens_used: null
+  skill_versions: &id001 {}
+  agent_version: e7b526fffa6c
+  pr_urls:
+    todo-app: https://github.com/sattiPavan1999/todo-app/pull/1
+  detail: null
 reviewed_by: null
 decision: null
 override_reason: null
@@ -59,7 +70,7 @@ decision_detail: null
 comments: []
 modification_targets: []
 gatestream_version: 0.10.2
-produced_by: .claude/agents/code-reviewer-agent.md
+produced_by: .claude/agents/pr-agent.md
 skill_versions: *id001
 ---
 
