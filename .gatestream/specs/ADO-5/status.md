@@ -1,6 +1,6 @@
 ---
 id: ADO-5
-stage: DEV_DONE
+stage: DONE
 jira_status_at_pull: To Do
 pipeline_metadata: {}
 history:
@@ -57,11 +57,25 @@ history:
   trigger: PR_RAISED
   produced_by: .claude/agents/pr-agent.md
   timestamp: '2026-12-23T07:46:59.539081+00:00'
-  tokens_used: null
+  tokens_used: 5451
   skill_versions: &id001 {}
   agent_version: e7b526fffa6c
   pr_urls:
     todo-app: https://github.com/sattiPavan1999/todo-app/pull/1
+  detail: null
+- from: DEV_DONE
+  to: GATE_C
+  trigger: PRODUCTION_MERGE_CONFIRMED
+  produced_by: sattip
+- from: GATE_C
+  to: DONE
+  trigger: GATE_C_APPROVED
+  produced_by: sattip
+  timestamp: '2026-12-23T07:57:43.138398+00:00'
+  tokens_used: null
+  skill_versions: null
+  agent_version: null
+  pr_urls: null
   detail: null
 reviewed_by: null
 decision: null
