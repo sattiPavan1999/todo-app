@@ -49,7 +49,7 @@ public class TodosController : ControllerBase
 
         return Ok(new TodoCountResponseDto
         {
-            Total = completed + open,
+            Total = open,
             Completed = completed,
             Open = open
         });
