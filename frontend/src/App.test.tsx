@@ -335,6 +335,57 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Buy milk" })).toBeInTheDocument();
   });
 
+  it("returns to the empty add form when the todo being edited is deleted", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([olderTodo]);
+    vi.mocked(deleteTodo).mockResolvedValue(undefined);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Buy milk" });
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("heading", { name: "Create a Todo" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("What needs to be done?")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Add a description...")).toHaveValue("");
+    expect(prioritySelect()).toHaveValue("Medium");
+    expect(screen.queryByRole("button", { name: "Update Todo" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the edit form when a different todo is deleted", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue(sampleTodos);
+    vi.mocked(deleteTodo).mockResolvedValue(undefined);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "My Tasks (2)" });
+
+    await user.click(cardFor("Buy milk").getByRole("button", { name: "Edit" }));
+    await user.click(cardFor("Write tests").getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("heading", { name: "My Tasks (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit Todo" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("What needs to be done?")).toHaveValue("Buy milk");
+    expect(prioritySelect()).toHaveValue("High");
+  });
+
+  it("keeps the edit form when deleting the edited todo fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([olderTodo]);
+    vi.mocked(deleteTodo).mockRejectedValue(new Error("delete failed"));
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Buy milk" });
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Unable to delete todo")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit Todo" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("What needs to be done?")).toHaveValue("Buy milk");
+  });
+
   it("preselects Medium in the add form", async () => {
     vi.mocked(getTodos).mockResolvedValue([]);
 
