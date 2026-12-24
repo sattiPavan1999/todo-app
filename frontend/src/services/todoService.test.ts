@@ -48,13 +48,14 @@ describe("todoService", () => {
     };
     const fetchMock = mockFetch(201, created);
 
-    await expect(createTodo("Ship the API", "Cover the client")).resolves.toEqual(created);
+    await expect(createTodo("Ship the API", "Cover the client", "High")).resolves.toEqual(created);
     expect(fetchMock).toHaveBeenCalledWith(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: "Ship the API",
         description: "Cover the client",
+        priority: "High",
       }),
     });
   });
@@ -62,14 +63,14 @@ describe("todoService", () => {
   it("throws when creating a todo fails", async () => {
     mockFetch(400);
 
-    await expect(createTodo("Ship the API", "")).rejects.toThrow("Failed to create todo");
+    await expect(createTodo("Ship the API", "", "Medium")).rejects.toThrow("Failed to create todo");
   });
 
   it("puts an updated todo", async () => {
     const fetchMock = mockFetch(204);
 
     await expect(
-      updateTodo(newerTodo.id, "Write more tests", "unit and component", true)
+      updateTodo(newerTodo.id, "Write more tests", "unit and component", true, "High")
     ).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith(`${apiUrl}/${newerTodo.id}`, {
       method: "PUT",
@@ -78,6 +79,7 @@ describe("todoService", () => {
         title: "Write more tests",
         description: "unit and component",
         isCompleted: true,
+        priority: "High",
       }),
     });
   });
@@ -85,7 +87,7 @@ describe("todoService", () => {
   it("throws when updating a todo fails", async () => {
     mockFetch(404);
 
-    await expect(updateTodo(newerTodo.id, "Write tests", "", true)).rejects.toThrow(
+    await expect(updateTodo(newerTodo.id, "Write tests", "", true, "Low")).rejects.toThrow(
       "Failed to update todo"
     );
   });
@@ -108,7 +110,7 @@ describe("todoService", () => {
   it("supports toggling a todo back to pending with an empty description", async () => {
     const fetchMock = mockFetch(204);
 
-    await expect(updateTodo(newerTodo.id, newerTodo.title, "", false)).resolves.toBeUndefined();
+    await expect(updateTodo(newerTodo.id, newerTodo.title, "", false, "Low")).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith(`${apiUrl}/${newerTodo.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -116,6 +118,7 @@ describe("todoService", () => {
         title: newerTodo.title,
         description: "",
         isCompleted: false,
+        priority: "Low",
       }),
     });
   });
@@ -123,8 +126,8 @@ describe("todoService", () => {
   it("propagates network failures across write operations", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
 
-    await expect(createTodo("Task", "")).rejects.toThrow("Offline");
-    await expect(updateTodo(newerTodo.id, "Task", "", false)).rejects.toThrow("Offline");
+    await expect(createTodo("Task", "", "Medium")).rejects.toThrow("Offline");
+    await expect(updateTodo(newerTodo.id, "Task", "", false, "Low")).rejects.toThrow("Offline");
     await expect(deleteTodo(newerTodo.id)).rejects.toThrow("Offline");
   });
 

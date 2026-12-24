@@ -1,3 +1,4 @@
+using Todo.Api.Entities;
 using TodoEntity = Todo.Api.Entities.Todo;
 
 namespace Todo.Api.Tests;
@@ -15,7 +16,8 @@ internal static class SampleTodos
         Title = "Buy milk",
         Description = "2 liters",
         IsCompleted = false,
-        CreatedAt = OlderCreatedAt
+        CreatedAt = OlderCreatedAt,
+        Priority = TodoPriority.High
     };
 
     public static TodoEntity Newer() => new()
@@ -24,6 +26,7 @@ internal static class SampleTodos
         Title = "Write tests",
         Description = null,
         IsCompleted = true,
-        CreatedAt = NewerCreatedAt
+        CreatedAt = NewerCreatedAt,
+        Priority = TodoPriority.Low
     };
 }

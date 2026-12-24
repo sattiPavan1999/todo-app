@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Todo.Api.Controllers;
 using Todo.Api.Data;
 using Todo.Api.DTOs;
+using Todo.Api.Entities;
 using TodoEntity = Todo.Api.Entities.Todo;
 
 namespace Todo.Api.Tests;
@@ -44,6 +45,7 @@ public class TodosControllerTests : IDisposable
         Assert.Equal("Buy milk", todos[1].Title);
         Assert.Equal("2 liters", todos[1].Description);
         Assert.False(todos[1].IsCompleted);
+        Assert.Equal(["Low", "High"], todos.Select(todo => todo.Priority));
     }
 
     [Fact]
@@ -69,6 +71,7 @@ public class TodosControllerTests : IDisposable
         Assert.Equal("2 liters", todo.Description);
         Assert.False(todo.IsCompleted);
         Assert.Equal(SampleTodos.OlderCreatedAt, todo.CreatedAt);
+        Assert.Equal("High", todo.Priority);
     }
 
     [Fact]
@@ -117,6 +120,8 @@ public class TodosControllerTests : IDisposable
         Assert.Equal(body.Description, stored.Description);
         Assert.False(stored.IsCompleted);
         Assert.Equal(body.CreatedAt, stored.CreatedAt);
+        Assert.Equal("Medium", body.Priority);
+        Assert.Equal(TodoPriority.Medium, stored.Priority);
     }
 
     [Fact]
@@ -266,6 +271,143 @@ public class TodosControllerTests : IDisposable
         Assert.Equal(0, counts.Total);
         Assert.Equal(0, counts.Completed);
         Assert.Equal(0, counts.Open);
+    }
+
+    [Fact]
+    public async Task CreateTodo_WithoutPriority_StoresMedium()
+    {
+        var result = await _controller.CreateTodo(new CreateTodoDto { Title = "Buy milk", Priority = null });
+
+        var body = AssertCreated(result);
+        Assert.Equal("Medium", body.Priority);
+        Assert.Equal(TodoPriority.Medium, (await _context.Todos.SingleAsync()).Priority);
+    }
+
+    [Fact]
+    public async Task CreateTodo_WithLowPriority_DoesNotApplyMediumDefault()
+    {
+        var result = await _controller.CreateTodo(new CreateTodoDto { Title = "Pay rent", Priority = "Low" });
+
+        var body = AssertCreated(result);
+        Assert.Equal("Low", body.Priority);
+        Assert.Equal(TodoPriority.Low, (await _context.Todos.SingleAsync()).Priority);
+    }
+
+    [Fact]
+    public async Task CreateTodo_WithHighPriority_StoresAndReturnsHigh()
+    {
+        var result = await _controller.CreateTodo(new CreateTodoDto { Title = "Pay rent", Priority = "High" });
+
+        var body = AssertCreated(result);
+        Assert.Equal("High", body.Priority);
+        Assert.Equal(TodoPriority.High, (await _context.Todos.SingleAsync()).Priority);
+    }
+
+    [Fact]
+    public async Task GetTodos_ReturnsPriorityNames()
+    {
+        _context.Todos.Add(SampleTodos.Older());
+        await _context.SaveChangesAsync();
+
+        var result = await _controller.GetTodos();
+
+        var todo = Assert.Single(AssertOk<IEnumerable<TodoResponseDto>>(result));
+        Assert.Equal("High", todo.Priority);
+    }
+
+    [Fact]
+    public async Task GetTodo_ReturnsLowPriorityForCompletedTodo()
+    {
+        _context.Todos.Add(SampleTodos.Newer());
+        await _context.SaveChangesAsync();
+
+        var listed = Assert.Single(AssertOk<IEnumerable<TodoResponseDto>>(await _controller.GetTodos()));
+        var single = AssertOk<TodoResponseDto>(await _controller.GetTodo(SampleTodos.NewerId));
+
+        Assert.True(single.IsCompleted);
+        Assert.Equal("Low", listed.Priority);
+        Assert.Equal("Low", single.Priority);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_ChangesPriorityFromLowToHigh()
+    {
+        _context.Todos.Add(SampleTodos.Newer());
+        await _context.SaveChangesAsync();
+
+        var result = await _controller.UpdateTodo(SampleTodos.NewerId, new UpdateTodoDto
+        {
+            Title = "Write tests",
+            IsCompleted = true,
+            Priority = "High"
+        });
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal(TodoPriority.High, (await _context.Todos.SingleAsync()).Priority);
+        Assert.Equal("High", AssertOk<TodoResponseDto>(await _controller.GetTodo(SampleTodos.NewerId)).Priority);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_CompleteThenReopenWithoutPriority_KeepsHigh()
+    {
+        _context.Todos.Add(SampleTodos.Older());
+        await _context.SaveChangesAsync();
+
+        foreach (var isCompleted in new[] { true, false })
+        {
+            await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+            {
+                Title = "Buy milk",
+                Description = "2 liters",
+                IsCompleted = isCompleted
+            });
+
+            var stored = await _context.Todos.SingleAsync();
+            Assert.Equal(isCompleted, stored.IsCompleted);
+            Assert.Equal(TodoPriority.High, stored.Priority);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateTodo_WithoutPriority_KeepsStoredHigh()
+    {
+        _context.Todos.Add(SampleTodos.Older());
+        await _context.SaveChangesAsync();
+
+        await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+        {
+            Title = "Buy oat milk",
+            Description = "2 liters"
+        });
+
+        var stored = await _context.Todos.SingleAsync();
+        Assert.Equal("Buy oat milk", stored.Title);
+        Assert.Equal(TodoPriority.High, stored.Priority);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_ChangingPriority_KeepsCreatedAtAndOrder()
+    {
+        _context.Todos.AddRange(SampleTodos.Older(), SampleTodos.Newer());
+        await _context.SaveChangesAsync();
+
+        await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+        {
+            Title = "Buy milk",
+            Description = "2 liters",
+            Priority = "Low"
+        });
+
+        var todos = AssertOk<IEnumerable<TodoResponseDto>>(await _controller.GetTodos()).ToList();
+        Assert.Equal([SampleTodos.NewerId, SampleTodos.OlderId], todos.Select(todo => todo.Id));
+        Assert.Equal("Low", todos[1].Priority);
+        Assert.Equal(SampleTodos.OlderCreatedAt, todos[1].CreatedAt);
+    }
+
+    private static TodoResponseDto AssertCreated(ActionResult<TodoResponseDto> result)
+    {
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        return Assert.IsType<TodoResponseDto>(created.Value);
     }
 
     private static T AssertOk<T>(ActionResult<T> result)
