@@ -1,8 +1,10 @@
 ---
 id: GSE2E-2
-stage: GATE_B
+stage: PR
 jira_status_at_pull: To Do
-pipeline_metadata: {}
+pipeline_metadata:
+  code_review_waived_findings:
+  - F2
 history:
 - from: null
   to: BUILD
@@ -42,11 +44,24 @@ history:
   agent_version: c1d6fee54aa1
   pr_urls: null
   detail: null
+- from: GATE_B
+  to: PR
+  trigger: GATE_B_APPROVED
+  produced_by: sattip
+  timestamp: '2026-12-24T16:07:41.253404+00:00'
+  tokens_used: null
+  skill_versions: null
+  agent_version: null
+  pr_urls: null
+  detail: null
 reviewed_by: null
 decision: null
 override_reason: null
 decision_detail: null
-comments: []
+comments:
+- 'F2 waived: the controller still implements the earlier requirements, so both citations
+  are accurate.'
+- Approved without Goldfish Review, which did not run (HTTP 429).
 modification_targets: []
 gatestream_version: 0.10.2
 produced_by: .claude/agents/code-reviewer-agent.md
