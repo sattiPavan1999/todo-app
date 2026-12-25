@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
-import type { Todo } from "./types/todo";
+import type { Priority, Todo } from "./types/todo";
 import {
   getTodos,
   createTodo,
@@ -9,10 +9,14 @@ import {
   deleteTodo,
 } from "./services/todoService";
 
+const DEFAULT_PRIORITY: Priority = "Medium";
+
+/** Implements PRI-001, PRI-002, PRI-004, PRI-005, BR-PRI-02, AC-PRI-002, AC-PRI-003, AC-PRI-004, AC-PRI-005, AC-PRI-006, AC-PRI-009, AC-PRI-010, AC-PRI-011, AC-PRI-012, AC-PRI-013, AC-PRI-014, AC-PRI-015, AC-PRI-016, AC-PRI-017, NFR-PRI-02. */
 function App() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<Priority>(DEFAULT_PRIORITY);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -43,23 +47,27 @@ function App() {
           editingId,
           title,
           description,
-          todos.find((todo) => todo.id === editingId)?.isCompleted ?? false
+          todos.find((todo) => todo.id === editingId)?.isCompleted ?? false,
+          priority
         );
 
         setTodos((previous) =>
           previous.map((todo) =>
-            todo.id === editingId ? { ...todo, title, description } : todo
+            todo.id === editingId
+              ? { ...todo, title, description, priority }
+              : todo
           )
         );
 
         setEditingId(null);
       } else {
-        const newTodo = await createTodo(title, description);
+        const newTodo = await createTodo(title, description, priority);
         setTodos((previous) => [newTodo, ...previous]);
       }
 
       setTitle("");
       setDescription("");
+      setPriority(DEFAULT_PRIORITY);
       setError("");
     } catch {
       setError("Unable to save todo");
@@ -70,6 +78,7 @@ function App() {
     setEditingId(todo.id);
     setTitle(todo.title);
     setDescription(todo.description ?? "");
+    setPriority(todo.priority);
   };
 
   const handleDelete = async (id: string) => {
@@ -125,6 +134,17 @@ function App() {
           placeholder="Add a description..."
         />
 
+        <label htmlFor="priority">Priority</label>
+        <select
+          id="priority"
+          value={priority}
+          onChange={(event) => setPriority(event.target.value as Priority)}
+        >
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
         <div className="todo-actions">
           <button className="primary-button" type="submit">
             {editingId ? "Update Todo" : "Add Todo"}
@@ -138,6 +158,7 @@ function App() {
                 setEditingId(null);
                 setTitle("");
                 setDescription("");
+                setPriority(DEFAULT_PRIORITY);
               }}
             >
               Cancel
@@ -171,6 +192,7 @@ function App() {
               >
                 {todo.isCompleted ? "Completed" : "Pending"}
               </span>
+              <span className="priority">Priority: {todo.priority}</span>
 
               <div className="todo-actions">
                 <button

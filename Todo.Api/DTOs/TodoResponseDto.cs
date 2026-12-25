@@ -1,5 +1,8 @@
+using Todo.Api.Entities;
+
 namespace Todo.Api.DTOs;
 
+/// <summary>Implements PRI-005, AC-PRI-015.</summary>
 public class TodoResponseDto
 {
     public Guid Id { get; set; }
@@ -11,4 +14,6 @@ public class TodoResponseDto
     public bool IsCompleted { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public TodoPriority Priority { get; set; }
 }
