@@ -364,6 +364,48 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Buy milk" })).toBeInTheDocument();
   });
 
+  it("returns to an empty add form when the todo being edited is deleted", async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteTodo).mockResolvedValue(undefined);
+    await renderWith([olderTodo]);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("heading", { name: "Create a Todo" })).toBeInTheDocument();
+    expect(titleInput()).toHaveValue("");
+    expect(screen.getByPlaceholderText("Add a description...")).toHaveValue("");
+    expect(prioritySelect()).toHaveValue("Medium");
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the edit form when a different todo is deleted", async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteTodo).mockResolvedValue(undefined);
+    await renderWith(sampleTodos);
+
+    await user.click(cardFor("Buy milk").getByRole("button", { name: "Edit" }));
+    await user.click(cardFor("Write tests").getByRole("button", { name: "Delete" }));
+
+    expect(screen.queryByRole("heading", { name: "Write tests" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit Todo" })).toBeInTheDocument();
+    expect(titleInput()).toHaveValue("Buy milk");
+    expect(prioritySelect()).toHaveValue("High");
+  });
+
+  it("keeps the edit form when deleting the edited todo fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteTodo).mockRejectedValue(new Error("delete failed"));
+    await renderWith([olderTodo]);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Unable to delete todo")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit Todo" })).toBeInTheDocument();
+    expect(titleInput()).toHaveValue("Buy milk");
+  });
+
   it("sends the chosen priority when adding a todo", async () => {
     const user = userEvent.setup();
     vi.mocked(createTodo).mockResolvedValue({ ...rentTodo, priority: "High" });
