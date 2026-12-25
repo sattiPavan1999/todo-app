@@ -85,6 +85,13 @@ function App() {
     try {
       await deleteTodo(id);
       setTodos((previous) => previous.filter((todo) => todo.id !== id));
+
+      if (id === editingId) {
+        setEditingId(null);
+        setTitle("");
+        setDescription("");
+        setPriority(DEFAULT_PRIORITY);
+      }
     } catch {
       setError("Unable to delete todo");
     }
