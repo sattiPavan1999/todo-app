@@ -13,6 +13,14 @@ vi.mock("./services/todoService", () => ({
   deleteTodo: vi.fn(),
 }));
 
+function prioritySelect() {
+  return screen.getByRole("combobox", { name: "Priority" });
+}
+
+function cardTitles() {
+  return screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+}
+
 function cardFor(title: string) {
   const heading = screen.getByRole("heading", { name: title });
   const card = heading.closest(".todo-card");
@@ -89,6 +97,7 @@ describe("App", () => {
       description: "Cover the client",
       isCompleted: false,
       createdAt: "2026-12-15T10:00:00.000Z",
+      priority: "Medium",
     };
     vi.mocked(getTodos).mockResolvedValue([olderTodo]);
     vi.mocked(createTodo).mockResolvedValue(created);
@@ -100,7 +109,7 @@ describe("App", () => {
     await user.type(screen.getByPlaceholderText("Add a description..."), "Cover the client");
     await user.click(screen.getByRole("button", { name: "Add Todo" }));
 
-    expect(createTodo).toHaveBeenCalledWith("Ship the API", "Cover the client");
+    expect(createTodo).toHaveBeenCalledWith("Ship the API", "Cover the client", "Medium");
     const titles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
     expect(titles).toEqual(["Ship the API", "Buy milk"]);
     expect(screen.getByPlaceholderText("What needs to be done?")).toHaveValue("");
@@ -143,7 +152,7 @@ describe("App", () => {
     await user.type(title, "Buy oat milk");
     await user.click(screen.getByRole("button", { name: "Update Todo" }));
 
-    expect(updateTodo).toHaveBeenCalledWith(olderTodo.id, "Buy oat milk", "2 liters", false);
+    expect(updateTodo).toHaveBeenCalledWith(olderTodo.id, "Buy oat milk", "2 liters", false, "High");
     expect(screen.getByRole("heading", { name: "Buy oat milk" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Create a Todo" })).toBeInTheDocument();
   });
@@ -156,6 +165,7 @@ describe("App", () => {
       description: null,
       isCompleted: false,
       createdAt: "2026-12-15T10:05:00.000Z",
+      priority: "Medium",
     };
     vi.mocked(getTodos).mockResolvedValue([]);
     vi.mocked(createTodo)
@@ -175,7 +185,7 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: "Add Todo" }));
 
-    expect(createTodo).toHaveBeenLastCalledWith("Ship the API", "");
+    expect(createTodo).toHaveBeenLastCalledWith("Ship the API", "", "Medium");
     expect(screen.queryByText("Unable to save todo")).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Ship the API" })).toBeInTheDocument();
     expect(screen.getByText("No description")).toBeInTheDocument();
@@ -208,7 +218,8 @@ describe("App", () => {
       newerTodo.id,
       "Write thorough tests",
       "Cover edge cases",
-      true
+      true,
+      "Low"
     );
     const updatedCard = cardFor("Write thorough tests");
     expect(updatedCard.getByText("Cover edge cases")).toBeInTheDocument();
@@ -247,7 +258,7 @@ describe("App", () => {
 
     await user.click(card.getByRole("button", { name: "Complete" }));
 
-    expect(updateTodo).toHaveBeenCalledWith(olderTodo.id, "Buy milk", "2 liters", true);
+    expect(updateTodo).toHaveBeenCalledWith(olderTodo.id, "Buy milk", "2 liters", true, "High");
     expect(card.getByText("Completed")).toBeInTheDocument();
     expect(card.getByRole("button", { name: "Mark Pending" })).toBeInTheDocument();
   });
@@ -262,7 +273,7 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: "Mark Pending" }));
 
-    expect(updateTodo).toHaveBeenCalledWith(newerTodo.id, "Write tests", "", false);
+    expect(updateTodo).toHaveBeenCalledWith(newerTodo.id, "Write tests", "", false, "Low");
     expect(screen.getByText("Pending")).toBeInTheDocument();
   });
 
@@ -322,5 +333,157 @@ describe("App", () => {
 
     expect(await screen.findByText("Unable to delete todo")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Buy milk" })).toBeInTheDocument();
+  });
+
+  it("preselects Medium in the add form", async () => {
+    vi.mocked(getTodos).mockResolvedValue([]);
+
+    render(<App />);
+    await screen.findByText("No tasks yet. Create your first Todo!");
+
+    expect(prioritySelect()).toHaveValue("Medium");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Low",
+      "Medium",
+      "High",
+    ]);
+  });
+
+  it("sends High when the user chooses High and saves", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([]);
+    vi.mocked(createTodo).mockResolvedValue({ ...olderTodo, title: "Pay rent", priority: "High" });
+
+    render(<App />);
+    await screen.findByText("No tasks yet. Create your first Todo!");
+
+    await user.type(screen.getByPlaceholderText("What needs to be done?"), "Pay rent");
+    await user.selectOptions(prioritySelect(), "High");
+    await user.click(screen.getByRole("button", { name: "Add Todo" }));
+
+    expect(createTodo).toHaveBeenCalledWith("Pay rent", "", "High");
+  });
+
+  it("saves the priority the user selects and resets the form to Medium", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([]);
+    vi.mocked(createTodo).mockResolvedValue({ ...olderTodo, title: "Pay rent", priority: "Low" });
+
+    render(<App />);
+    await screen.findByText("No tasks yet. Create your first Todo!");
+
+    await user.type(screen.getByPlaceholderText("What needs to be done?"), "Pay rent");
+    expect(prioritySelect()).toHaveValue("Medium");
+    await user.selectOptions(prioritySelect(), "Low");
+    await user.click(screen.getByRole("button", { name: "Add Todo" }));
+
+    expect(createTodo).toHaveBeenCalledWith("Pay rent", "", "Low");
+    expect(cardFor("Pay rent").getByText("Priority: Low")).toBeInTheDocument();
+    expect(prioritySelect()).toHaveValue("Medium");
+  });
+
+  it("returns to Medium when an edit is cancelled", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([olderTodo]);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Buy milk" });
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(prioritySelect()).toHaveValue("High");
+    await user.selectOptions(prioritySelect(), "Low");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(prioritySelect()).toHaveValue("Medium");
+    expect(cardFor("Buy milk").getByText("Priority: High")).toBeInTheDocument();
+  });
+
+  it("keeps the chosen priority when saving fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([]);
+    vi.mocked(createTodo).mockRejectedValue(new Error("save failed"));
+
+    render(<App />);
+    await screen.findByText("No tasks yet. Create your first Todo!");
+
+    await user.type(screen.getByPlaceholderText("What needs to be done?"), "Pay rent");
+    await user.selectOptions(prioritySelect(), "Low");
+    await user.click(screen.getByRole("button", { name: "Add Todo" }));
+
+    expect(await screen.findByText("Unable to save todo")).toBeInTheDocument();
+    expect(prioritySelect()).toHaveValue("Low");
+  });
+
+  it("shows High on a pending todo", async () => {
+    vi.mocked(getTodos).mockResolvedValue([olderTodo]);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Buy milk" });
+
+    expect(cardFor("Buy milk").getByText("Pending")).toBeInTheDocument();
+    expect(cardFor("Buy milk").getByText("Priority: High")).toBeInTheDocument();
+  });
+
+  it("shows Low on a completed todo", async () => {
+    vi.mocked(getTodos).mockResolvedValue([newerTodo]);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Write tests" });
+
+    expect(cardFor("Write tests").getByText("Completed")).toBeInTheDocument();
+    expect(cardFor("Write tests").getByText("Priority: Low")).toBeInTheDocument();
+  });
+
+  it("changes a Low todo to High without moving it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue(sampleTodos);
+    vi.mocked(updateTodo).mockResolvedValue(undefined);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "My Tasks (2)" });
+
+    await user.click(cardFor("Write tests").getByRole("button", { name: "Edit" }));
+    expect(prioritySelect()).toHaveValue("Low");
+    await user.selectOptions(prioritySelect(), "High");
+    await user.click(screen.getByRole("button", { name: "Update Todo" }));
+
+    expect(updateTodo).toHaveBeenCalledWith(newerTodo.id, "Write tests", "", true, "High");
+    expect(cardFor("Write tests").getByText("Priority: High")).toBeInTheDocument();
+    expect(cardTitles()).toEqual(["Write tests", "Buy milk"]);
+    expect(prioritySelect()).toHaveValue("Medium");
+  });
+
+  it("keeps card order when the older todo's priority changes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue(sampleTodos);
+    vi.mocked(updateTodo).mockResolvedValue(undefined);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "My Tasks (2)" });
+
+    await user.click(cardFor("Buy milk").getByRole("button", { name: "Edit" }));
+    await user.selectOptions(prioritySelect(), "Low");
+    await user.click(screen.getByRole("button", { name: "Update Todo" }));
+
+    expect(cardFor("Buy milk").getByText("Priority: Low")).toBeInTheDocument();
+    expect(cardTitles()).toEqual(["Write tests", "Buy milk"]);
+  });
+
+  it("keeps High when a todo is completed and then reopened", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTodos).mockResolvedValue([olderTodo]);
+    vi.mocked(updateTodo).mockResolvedValue(undefined);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Buy milk" });
+
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    await user.click(screen.getByRole("button", { name: "Mark Pending" }));
+
+    expect(vi.mocked(updateTodo).mock.calls).toEqual([
+      [olderTodo.id, "Buy milk", "2 liters", true, "High"],
+      [olderTodo.id, "Buy milk", "2 liters", false, "High"],
+    ]);
+    expect(cardFor("Buy milk").getByText("Priority: High")).toBeInTheDocument();
   });
 });

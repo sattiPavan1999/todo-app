@@ -6,6 +6,7 @@ export const olderTodo: Todo = {
   description: "2 liters",
   isCompleted: false,
   createdAt: "2026-01-01T08:00:00.000Z",
+  priority: "High",
 };
 
 export const newerTodo: Todo = {
@@ -14,6 +15,7 @@ export const newerTodo: Todo = {
   description: null,
   isCompleted: true,
   createdAt: "2026-06-15T12:30:00.000Z",
+  priority: "Low",
 };
 
 export const sampleTodos: Todo[] = [newerTodo, olderTodo];
