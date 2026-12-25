@@ -1,8 +1,11 @@
 ---
 id: ADO-13
-stage: GATE_B
+stage: PR
 jira_status_at_pull: New
-pipeline_metadata: {}
+pipeline_metadata:
+  code_review_waived_findings:
+  - F1
+  - F2
 history:
 - from: null
   to: BUILD
@@ -42,11 +45,24 @@ history:
   agent_version: c1d6fee54aa1
   pr_urls: null
   detail: null
+- from: GATE_B
+  to: PR
+  trigger: GATE_B_APPROVED
+  produced_by: sattip
+  timestamp: '2026-12-25T09:35:42.423917+00:00'
+  tokens_used: null
+  skill_versions: null
+  agent_version: null
+  pr_urls: null
+  detail: null
 reviewed_by: null
 decision: null
 override_reason: null
 decision_detail: null
-comments: []
+comments:
+- 'F1 waived: keeping the earlier ticket''s citation preserves traceability; comment
+  only.'
+- 'F2 waived: the assertion exists and the test plan allows the merge.'
 modification_targets: []
 gatestream_version: 0.10.2
 produced_by: .claude/agents/code-reviewer-agent.md
