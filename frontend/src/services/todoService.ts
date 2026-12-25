@@ -1,5 +1,6 @@
 
-import type { Todo } from "../types/todo";
+/** Implements PRI-001, PRI-004, BR-PRI-02, AC-PRI-001, AC-PRI-013. */
+import type { Priority, Todo } from "../types/todo";
 
 const API_URL = `${window.RUNTIME_CONFIG.API_URL}/todos`;
 
@@ -13,9 +14,11 @@ export const getTodos = async (): Promise<Todo[]> => {
   return response.json();
 };
 
+/** Creates a todo with the chosen priority; throws if the API rejects it. */
 export const createTodo = async (
     title: string,
-    description: string
+    description: string,
+    priority: Priority
   ): Promise<Todo> => {
     const response = await fetch(API_URL, {
       method: "POST",
@@ -25,6 +28,7 @@ export const createTodo = async (
       body: JSON.stringify({
         title,
         description,
+        priority,
       }),
     });
   
@@ -36,11 +40,13 @@ export const createTodo = async (
   };
   
 
+  /** Updates a todo; priority is sent only when given, otherwise the stored level is kept. Throws on failure. */
   export const updateTodo = async (
     id: string,
     title: string,
     description: string,
-    isCompleted: boolean
+    isCompleted: boolean,
+    priority?: Priority
   ): Promise<void> => {
     const response = await fetch(`${API_URL}/${id}`, {
       method: "PUT",
@@ -51,6 +57,7 @@ export const createTodo = async (
         title,
         description,
         isCompleted,
+        priority,
       }),
     });
   

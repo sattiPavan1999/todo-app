@@ -48,13 +48,14 @@ describe("todoService", () => {
     };
     const fetchMock = mockFetch(201, created);
 
-    await expect(createTodo("Ship the API", "Cover the client")).resolves.toEqual(created);
+    await expect(createTodo("Ship the API", "Cover the client", "High")).resolves.toEqual(created);
     expect(fetchMock).toHaveBeenCalledWith(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: "Ship the API",
         description: "Cover the client",
+        priority: "High",
       }),
     });
   });
@@ -62,7 +63,7 @@ describe("todoService", () => {
   it("throws when creating a todo fails", async () => {
     mockFetch(400);
 
-    await expect(createTodo("Ship the API", "")).rejects.toThrow("Failed to create todo");
+    await expect(createTodo("Ship the API", "", "Medium")).rejects.toThrow("Failed to create todo");
   });
 
   it("puts an updated todo", async () => {
@@ -78,6 +79,24 @@ describe("todoService", () => {
         title: "Write more tests",
         description: "unit and component",
         isCompleted: true,
+      }),
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty("priority");
+  });
+
+  it("puts a changed priority", async () => {
+    const fetchMock = mockFetch(204);
+
+    await updateTodo(newerTodo.id, "Write tests", "", false, "Low");
+
+    expect(fetchMock).toHaveBeenCalledWith(`${apiUrl}/${newerTodo.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Write tests",
+        description: "",
+        isCompleted: false,
+        priority: "Low",
       }),
     });
   });
@@ -123,7 +142,7 @@ describe("todoService", () => {
   it("propagates network failures across write operations", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
 
-    await expect(createTodo("Task", "")).rejects.toThrow("Offline");
+    await expect(createTodo("Task", "", "Medium")).rejects.toThrow("Offline");
     await expect(updateTodo(newerTodo.id, "Task", "", false)).rejects.toThrow("Offline");
     await expect(deleteTodo(newerTodo.id)).rejects.toThrow("Offline");
   });

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Todo.Api.Controllers;
 using Todo.Api.Data;
 using Todo.Api.DTOs;
+using Todo.Api.Entities;
 using TodoEntity = Todo.Api.Entities.Todo;
 
 namespace Todo.Api.Tests;
@@ -266,6 +267,155 @@ public class TodosControllerTests : IDisposable
         Assert.Equal(0, counts.Total);
         Assert.Equal(0, counts.Completed);
         Assert.Equal(0, counts.Open);
+    }
+
+    [Fact]
+    public async Task CreateTodo_WithHighPriority_StoresAndReturnsHigh()
+    {
+        var result = await _controller.CreateTodo(new CreateTodoDto
+        {
+            Title = "Pay rent",
+            Priority = TodoPriority.High
+        });
+
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal(TodoPriority.High, Assert.IsType<TodoResponseDto>(created.Value).Priority);
+        _context.ChangeTracker.Clear();
+        Assert.Equal(TodoPriority.High, (await _context.Todos.SingleAsync()).Priority);
+    }
+
+    [Fact]
+    public async Task CreateTodo_WithoutPriority_StoresAndReturnsMedium()
+    {
+        var result = await _controller.CreateTodo(new CreateTodoDto { Title = "x" });
+
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal(TodoPriority.Medium, Assert.IsType<TodoResponseDto>(created.Value).Priority);
+        _context.ChangeTracker.Clear();
+        Assert.Equal(TodoPriority.Medium, (await _context.Todos.SingleAsync()).Priority);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_WithNewPriority_StoresIt()
+    {
+        await SeedAsync(SampleTodos.Older(), TodoPriority.High);
+
+        var result = await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+        {
+            Title = "Buy milk",
+            Priority = TodoPriority.Low
+        });
+
+        Assert.IsType<NoContentResult>(result);
+        _context.ChangeTracker.Clear();
+        var reloaded = AssertOk<TodoResponseDto>(await _controller.GetTodo(SampleTodos.OlderId));
+        Assert.Equal(TodoPriority.Low, reloaded.Priority);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_WhenPriorityIsNull_KeepsStoredPriority()
+    {
+        await SeedAsync(SampleTodos.Older(), TodoPriority.High);
+
+        await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+        {
+            Title = "x",
+            IsCompleted = true
+        });
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Todos.SingleAsync();
+        Assert.Equal(TodoPriority.High, stored.Priority);
+        Assert.Equal("x", stored.Title);
+        Assert.True(stored.IsCompleted);
+    }
+
+    [Fact]
+    public async Task UpdateTodo_CompleteThenReopenWithoutPriority_KeepsHigh()
+    {
+        await SeedAsync(SampleTodos.Older(), TodoPriority.High);
+
+        foreach (var isCompleted in new[] { true, false })
+        {
+            await _controller.UpdateTodo(SampleTodos.OlderId, new UpdateTodoDto
+            {
+                Title = "Buy milk",
+                IsCompleted = isCompleted
+            });
+
+            _context.ChangeTracker.Clear();
+            var stored = await _context.Todos.SingleAsync();
+            Assert.Equal(isCompleted, stored.IsCompleted);
+            Assert.Equal(TodoPriority.High, stored.Priority);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateTodo_OnCompletedTodo_ChangesPriorityAndStaysCompleted()
+    {
+        await SeedAsync(SampleTodos.Newer(), TodoPriority.Medium);
+
+        await _controller.UpdateTodo(SampleTodos.NewerId, new UpdateTodoDto
+        {
+            Title = "Write tests",
+            IsCompleted = true,
+            Priority = TodoPriority.High
+        });
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Todos.SingleAsync();
+        Assert.Equal(TodoPriority.High, stored.Priority);
+        Assert.True(stored.IsCompleted);
+    }
+
+    [Fact]
+    public async Task GetTodos_ReturnsEachStoredPriority()
+    {
+        var third = new TodoEntity { Id = Guid.NewGuid(), Title = "Pay rent", Priority = TodoPriority.Medium };
+        var low = SampleTodos.Older();
+        low.Priority = TodoPriority.Low;
+        var high = SampleTodos.Newer();
+        high.Priority = TodoPriority.High;
+        _context.Todos.AddRange(low, high, third);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var todos = AssertOk<IEnumerable<TodoResponseDto>>(await _controller.GetTodos())
+            .ToDictionary(todo => todo.Id, todo => todo.Priority);
+
+        Assert.Equal(TodoPriority.Low, todos[low.Id]);
+        Assert.Equal(TodoPriority.High, todos[high.Id]);
+        Assert.Equal(TodoPriority.Medium, todos[third.Id]);
+    }
+
+    [Fact]
+    public async Task GetTodo_WhenIdExists_ReturnsStoredPriority()
+    {
+        await SeedAsync(SampleTodos.Older(), TodoPriority.High);
+
+        var todo = AssertOk<TodoResponseDto>(await _controller.GetTodo(SampleTodos.OlderId));
+
+        Assert.Equal(TodoPriority.High, todo.Priority);
+    }
+
+    [Fact]
+    public async Task GetTodos_OrdersByCreatedAtNotPriority()
+    {
+        await SeedAsync(SampleTodos.Older(), TodoPriority.High);
+        await SeedAsync(SampleTodos.Newer(), TodoPriority.Low);
+
+        var todos = AssertOk<IEnumerable<TodoResponseDto>>(await _controller.GetTodos()).ToList();
+
+        Assert.Equal([SampleTodos.NewerId, SampleTodos.OlderId], todos.Select(todo => todo.Id));
+        Assert.Equal([TodoPriority.Low, TodoPriority.High], todos.Select(todo => todo.Priority));
+    }
+
+    private async Task SeedAsync(TodoEntity todo, TodoPriority priority)
+    {
+        todo.Priority = priority;
+        _context.Todos.Add(todo);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
     }
 
     private static T AssertOk<T>(ActionResult<T> result)
